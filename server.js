@@ -1,83 +1,39 @@
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+const { openDb, reserve } = require('./database');
 
-const app = express();
-const port = 3000;
-
-app.use(express.json());
-app.use(express.static('public'));
-
-const dbPath = path.resolve(__dirname, 'entries.db');
-
-function getDb() {
-  return new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-      console.error('Error opening database', err.message);
-    }
-  });
+function validate(body) {
+  const fields = ['name', 'city', 'dob', 'email'];
+  if (!fields.every(k => typeof body?.[k] === 'string')) return null;
+  const [name, city, dob, address] = fields.map(k => body[k].trim());
+  const email = address.toLowerCase();
+  if (![name, city].every(s => s.length > 0 && s.length <= 80 && !/[<>\p{Cc}]/u.test(s))) return null;
+  if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || !Number.isFinite(Date.parse(dob))
+      || new Date(dob).toISOString().slice(0, 10) !== dob
+      || dob < '1900-01-01' || Date.parse(dob) > Date.now()) return null;
+  return { name, city, dob, email };
 }
 
-app.post('/submit', (req, res) => {
-  const { name, dob, city, email } = req.body;
-  const db = getDb();
-
-  const checkEmailSql = `SELECT COUNT(*) as count FROM entries WHERE email = ?`;
-  db.get(checkEmailSql, [email], (err, row) => {
-    if (err) {
-      res.status(500).json({ error: err.message });
-      db.close();
-      return;
-    }
-
-    if (row.count > 0) {
-      res.status(400).json({ error: 'This email has already submitted an entry.' });
-      db.close();
-      return;
-    }
-
-    const countEntriesSql = `SELECT COUNT(*) as count FROM entries`;
-    db.get(countEntriesSql, [], (err, row) => {
-        if (err) {
-            res.status(500).json({ error: err.message });
-            db.close();
-            return;
-        }
-
-        if (row.count >= 3) {
-            res.status(400).json({ error: 'The maximum number of entries has been reached.' });
-            db.close();
-            return;
-        }
-
-        const insertSql = `INSERT INTO entries (name, dob, city, email) VALUES (?, ?, ?, ?)`;
-        db.run(insertSql, [name, dob, city, email], function(err) {
-            if (err) {
-                res.status(500).json({ error: err.message });
-                db.close();
-                return;
-            }
-            res.json({ message: 'Entry submitted successfully!', id: this.lastID });
-            db.close();
-        });
-    });
+function createApp(db) {
+  const app = express();
+  app.use(express.json({ limit: '8kb' }));
+  app.post('/submit', (req, res) => {
+    const entry = validate(req.body);
+    if (!entry) return res.status(400).json({ error: 'Invalid entry' });
+    const id = reserve(db, entry);
+    if (!id) return res.status(409).json({ error: 'Entry unavailable' });
+    return res.json({ message: 'Entry submitted successfully!', id });
   });
-});
-
-app.get('/winner', (req, res) => {
-  const db = getDb();
-  const sql = `SELECT * FROM entries ORDER BY RANDOM() LIMIT 1`;
-  db.get(sql, [], (err, row) => {
-    if (err) {
-      res.status(500).json({ error: err.message });
-      db.close();
-      return;
-    }
-    res.json(row);
-    db.close();
+  app.get('/winner', (req, res) => {
+    const winner = db.prepare('SELECT name, city FROM entries ORDER BY random() LIMIT 1').get();
+    if (!winner) return res.status(404).json({ error: 'No entries' });
+    return res.json(winner);
   });
-});
-
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
-});
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    res.status(err.status === 400 || err.status === 413 ? err.status : 500).json({ error: 'Request failed' });
+  });
+  return app;
+}
+if (require.main === module) createApp(openDb()).listen(3000);
+module.exports = { createApp };

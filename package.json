@@ -5,10 +5,18 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "init-db": "node database.js"
+    "init-db": "node database.js",
+    "test": "node --test",
+    "lint": "eslint .",
+    "build": "node --check server.js && node --check database.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
-    "sqlite3": "^5.1.6"
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

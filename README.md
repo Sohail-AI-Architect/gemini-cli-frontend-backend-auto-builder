@@ -1,48 +1,32 @@
-# 🚀 Gemini CLI Frontend + Backend Auto Builder
+# Three-entry giveaway API
 
-Automatically generate complete full-stack applications (Frontend + Backend) using **Gemini CLI**, **CMD**, **Node.js**, and **SQLite**.
+Accept up to three unique entries and draw one winner without publishing contact details.
 
----
+[![CI](https://github.com/Sohail-AI-Architect/gemini-cli-frontend-backend-auto-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Sohail-AI-Architect/gemini-cli-frontend-backend-auto-builder/actions/workflows/ci.yml) ![Express](https://img.shields.io/badge/Express-155e75?style=flat-square) ![SQLite](https://img.shields.io/badge/SQLite-374151?style=flat-square)
 
-## 📌 Overview
+[Check runs](https://github.com/Sohail-AI-Architect/gemini-cli-frontend-backend-auto-builder/actions) · [Report an issue](https://github.com/Sohail-AI-Architect/gemini-cli-frontend-backend-auto-builder/issues)
 
-This project demonstrates how CMD + Gemini CLI can automatically build a full Frontend + Backend application.  
-The system uses:
+## How it works
 
-- Node.js + Express for backend  
-- SQLite3 for database  
-- HTML, CSS, JS for frontend  
-- Gemini CLI for automatic code generation  
-- CMD to initialize, install, and run the project  
+Express validates each submission. SQLite reserves a slot in an immediate transaction and stores the entry in a local database. GET /winner returns only name and city.
 
----
+## Run locally
 
-## 🎯 Features
+Use Node.js 24 and npm.
 
-### ✅ Auto-Generated Using Gemini CLI
-Full application created automatically through terminal commands.
+~~~sh
+git clone https://github.com/Sohail-AI-Architect/gemini-cli-frontend-backend-auto-builder.git
+cd gemini-cli-frontend-backend-auto-builder
+npm ci
+npm start
+~~~
 
-### ✅ Backend (Node.js + Express)
-- Handles form submissions  
-- Validates input  
-- Blocks duplicate email entries  
-- Provides APIs  
-- Random winner selection  
+This API-only demo uses Node 24 built-in SQLite. POST JSON to /submit on port 3000 with name, city, email and dob in YYYY-MM-DD format. Use synthetic data. The database is created at startup. No service keys are required.
 
-### ✅ SQLite Database
-- File-based  
-- Stores all entries  
-- Ensures unique email addresses  
-- Winner picked using SQL random selection  
+## Verify changes
 
-### ✅ Frontend (HTML + CSS + JS)
-- Clean black theme  
-- White text  
-- 4-Field form (Name, DOB, City, Email)  
-- “Pick Random Winner” button  
-- Shows winner under “Winner of Giveaway”  
-
----
-
-
-
+~~~sh
+npm run lint
+npm run build
+npm test
+~~~
